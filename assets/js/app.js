@@ -188,6 +188,114 @@
     };
   }
 
+  /* ---------- booking request modal ---------- */
+  function initBookingModal() {
+    var dlg = document.getElementById('bookModal');
+    if (!dlg) return;
+    var form = document.getElementById('bookForm');
+    var send = document.getElementById('bmSend');
+    var preview = document.getElementById('bmPreview');
+    var sel = document.getElementById('bmOption');
+    var optField = document.getElementById('bmOptionField');
+    var dateEl = document.getElementById('bmDate');
+    var guestsEl = document.getElementById('bmGuests');
+    var nameEl = document.getElementById('bmName');
+    var hotelEl = document.getElementById('bmHotel');
+    var contactEl = document.getElementById('bmContact');
+    var notesEl = document.getElementById('bmNotes');
+    if (!form || !send) return;
+
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    function todayISO() {
+      var d = new Date();
+      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    }
+    function val(el) { return el ? String(el.value || '').trim() : ''; }
+
+    function buildMessage() {
+      var ko = lang === 'ko';
+      var tname = dlg.getAttribute(ko ? 'data-name-ko' : 'data-name-en') || '';
+      var price = dlg.getAttribute(ko ? 'data-price-ko' : 'data-price-en') || '';
+      var multi = !!(sel && optField && !optField.hidden && sel.options.length > 0);
+      var opt = multi ? String(sel.options[sel.selectedIndex].textContent || '').trim() : '';
+      var date = val(dateEl);
+      var guests = val(guestsEl);
+      var fullname = val(nameEl);
+      var hotel = val(hotelEl);
+      var contact = val(contactEl);
+      var notes = val(notesEl);
+      var lines = [];
+      if (ko) {
+        lines.push('안녕하세요, Bohol Tourist Center에 예약 문의드립니다.');
+        lines.push('투어: ' + tname + (multi ? ' — ' + opt : ' — ' + price));
+        lines.push('희망 날짜: ' + (date || '미정'));
+        lines.push('인원: ' + (guests || '미정'));
+        if (fullname) lines.push('예약자: ' + fullname);
+        if (hotel) lines.push('숙소: ' + hotel);
+        if (contact) lines.push('연락처: ' + contact);
+        if (notes) lines.push('요청사항: ' + notes);
+      } else {
+        lines.push("Hello Bohol Tourist Center! I'd like to book:");
+        lines.push('Tour: ' + tname + (multi ? ' — ' + opt : ' — ' + price));
+        lines.push('Preferred date: ' + (date || 'to confirm'));
+        lines.push('Guests: ' + (guests || 'to confirm'));
+        if (fullname) lines.push('Name: ' + fullname);
+        if (hotel) lines.push('Hotel: ' + hotel);
+        if (contact) lines.push('Contact: ' + contact);
+        if (notes) lines.push('Requests: ' + notes);
+      }
+      return lines.join('\n');
+    }
+
+    function update() {
+      var msg = buildMessage();
+      send.setAttribute('href', 'https://api.whatsapp.com/send?phone=639178754864&text=' + encodeURIComponent(msg));
+      if (preview) preview.textContent = msg;
+    }
+
+    function open() {
+      if (dateEl) dateEl.min = todayISO();
+      update();
+      if (typeof dlg.showModal === 'function') {
+        if (!dlg.open) dlg.showModal();
+      } else {
+        dlg.setAttribute('open', '');
+      }
+    }
+
+    function close() {
+      if (typeof dlg.close === 'function' && dlg.open) dlg.close();
+      else dlg.removeAttribute('open');
+    }
+
+    form.addEventListener('input', update);
+    form.addEventListener('change', update);
+    form.addEventListener('submit', function (e) { e.preventDefault(); update(); });
+
+    dlg.addEventListener('click', function (e) {
+      if (e.target === dlg) { close(); return; }
+      if (e.target.closest && e.target.closest('.bm-close')) close();
+    });
+
+    send.addEventListener('click', function () {
+      update();
+      setTimeout(function () { close(); }, 500);
+    });
+
+    document.addEventListener('btc:lang', update);
+    update();
+
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      if (!t || !t.closest) return;
+      var opener = t.closest('[data-book-open]');
+      if (opener) {
+        e.preventDefault();
+        open();
+      }
+    });
+  }
+
   document.addEventListener('click', function (e) {
     var t = e.target;
     if (!t || !t.closest) return;
@@ -234,6 +342,7 @@
     initHeader();
     initFilters();
     initHeroStrip();
+    initBookingModal();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
